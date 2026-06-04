@@ -116,9 +116,9 @@ export default function DailyCockpitPage() {
   const todayTasks = dailyBriefing.items.filter((i) => i.dueToday)
 
   return (
-    <div className="px-8 py-8 space-y-8">
+    <div className="px-8 py-8">
       {/* Header */}
-      <div>
+      <div className="mb-8">
         <div className="flex items-baseline gap-3 mb-2">
           <span
             className="text-lg font-medium"
@@ -140,7 +140,7 @@ export default function DailyCockpitPage() {
       </div>
 
       {/* Hero: Top Priority */}
-      <Link href={dailyBriefing.topPriority.actionHref ?? '/prioritization'}>
+      <Link href={dailyBriefing.topPriority.actionHref ?? '/prioritization'} className="block">
         <Card className="bg-card border-border/40 hover:border-border/60 cursor-pointer"
           style={{ borderLeft: '3px solid var(--accent)' }}>
           <CardContent className="px-6 py-5">
@@ -179,8 +179,8 @@ export default function DailyCockpitPage() {
         </Card>
       </Link>
 
-      {/* Secondary KPI Strip */}
-      <div className="grid grid-cols-4 gap-3">
+      {/* Secondary KPI Strip — intentionally more space after hero card */}
+      <div className="mt-12 grid grid-cols-4 gap-3">
         {[
           {
             label: 'Aktive Projekte',
@@ -225,7 +225,7 @@ export default function DailyCockpitPage() {
         ))}
       </div>
 
-      <div className="grid grid-cols-3 gap-6">
+      <div className="mt-8 grid grid-cols-3 gap-6">
         {/* Top Priority */}
         <div className="col-span-2 space-y-6">
           {/* Today's Briefing */}

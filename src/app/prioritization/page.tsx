@@ -105,7 +105,7 @@ export default function PrioritizationPage() {
   )
 
   return (
-    <div className="px-8 py-8 space-y-6">
+    <div className="px-8 py-8 space-y-8">
       <div>
         <h1
           className="text-3xl font-semibold tracking-tight"

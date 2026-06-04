@@ -95,7 +95,7 @@ export default function FounderIndexPage() {
 
       {/* Overall Score */}
       <Card className="bg-card border-border/40">
-        <CardContent className="px-8 py-6">
+        <CardContent className="px-6 py-6">
           <div className="flex items-center gap-10">
             <ScoreGauge score={overallScore} />
             <div className="flex-1">

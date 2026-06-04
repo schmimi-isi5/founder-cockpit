@@ -64,15 +64,14 @@ export default async function ProjectDetailPage({ params }: Props) {
 
   return (
     <div className="px-8 py-8 space-y-8">
-      <nav className="flex items-center gap-1 text-xs text-muted-foreground/50 mb-2">
-        <Link href="/portfolio" className="hover:text-muted-foreground transition-colors">
-          Portfolio Radar
-        </Link>
-        <ChevronRight className="h-3 w-3 shrink-0" />
-        <span className="text-muted-foreground/70 truncate">{project.name}</span>
-      </nav>
-
       <div>
+        <nav className="flex items-center gap-1 text-xs text-muted-foreground/50 mb-3">
+          <Link href="/portfolio" className="hover:text-muted-foreground transition-colors">
+            Portfolio Radar
+          </Link>
+          <ChevronRight className="h-3 w-3 shrink-0" />
+          <span className="text-muted-foreground/70 truncate">{project.name}</span>
+        </nav>
         <div className="flex items-center gap-3 mb-2 flex-wrap">
           <span className={cn('h-2.5 w-2.5 rounded-full', statusConfig.dotColor)} />
           <span className={cn('text-sm font-medium', statusConfig.color)}>{statusConfig.label}</span>
