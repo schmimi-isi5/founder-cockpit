@@ -111,12 +111,33 @@ export interface FounderIndexSubItem {
   label: string
   score: number
   status: 'good' | 'needs-attention' | 'critical'
+  fromBwa?: boolean
 }
 
 export interface FounderIndexSnapshot {
   date: Date
   overallScore: number
   dimensions: FounderIndexDimension[]
+}
+
+// ─── BWA Snapshot ─────────────────────────────────────────────────────────────
+
+export interface BwaSnapshot {
+  id: string
+  period: string                    // "2026-03" (YYYY-MM)
+  uploadedAt: string                // ISO 8601
+  filename: string
+
+  umsatzMtd: number
+  umsatzYtd: number
+  umsatzVorjahrYtd: number
+  ebitYtd: number
+  ebitMarginPercent: number
+  personalkostenYtd: number
+  materialkostenYtd: number
+
+  recurringRevenuePercent: number   // 0–100, manually entered
+  topCustomerRevenuePercent: number // 0–100, manually entered
 }
 
 // ─── Enterprise Value Drivers ─────────────────────────────────────────────────
