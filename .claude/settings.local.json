@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Get-ChildItem *)",
+      "PowerShell(Get-ChildItem \"C:\\\\projekte\\\\founder-cockpit\" -Recurse -Exclude \"node_modules\",\".next\",\".claude\" | Where-Object { $_.FullName -notmatch \"node_modules|\\\\.next|\\\\.claude\" } | Select-Object FullName | Sort-Object FullName)",
+      "Bash(claude *)",
+      "Bash(bash *)",
+      "Bash(npm run *)",
+      "Bash(npx shadcn@latest add command --yes)",
+      "Bash(xargs grep -l \"KeyboardEvent\")",
+      "Bash(git init *)",
+      "Bash(git add *)"
+    ]
+  }
+}
