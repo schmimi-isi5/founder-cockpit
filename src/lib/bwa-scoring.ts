@@ -1,7 +1,8 @@
 import type { BwaSnapshot } from './types'
 
 export function getMonthsElapsed(period: string): number {
-  return parseInt(period.split('-')[1], 10)
+  const month = parseInt(period.split('-')[1], 10)
+  return isNaN(month) || month < 1 ? 1 : month
 }
 
 export function calcYoYGrowth(snapshot: BwaSnapshot): number {
@@ -50,7 +51,7 @@ export function calcRevenuePerHeadScore(
   teamSize: number,
   monthsElapsed: number
 ): number {
-  const annualRevPerHead = ((snapshot.umsatzYtd / monthsElapsed) * 12) / teamSize
+  const annualRevPerHead = ((snapshot.umsatzYtd / monthsElapsed) * 12) / Math.max(teamSize, 1)
   if (annualRevPerHead < 80000) return 30
   if (annualRevPerHead < 120000) return 50
   if (annualRevPerHead < 180000) return 70

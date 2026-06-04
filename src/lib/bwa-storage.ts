@@ -14,6 +14,7 @@ export function loadSnapshots(): BwaSnapshot[] {
 }
 
 export function saveSnapshot(snapshot: BwaSnapshot): void {
+  if (typeof window === 'undefined') return
   const snapshots = loadSnapshots()
   const existingIndex = snapshots.findIndex(s => s.period === snapshot.period)
   if (existingIndex >= 0) {
@@ -31,6 +32,7 @@ export function getActiveSnapshot(): BwaSnapshot | null {
 }
 
 export function deleteSnapshot(id: string): void {
+  if (typeof window === 'undefined') return
   const snapshots = loadSnapshots().filter(s => s.id !== id)
   localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshots))
 }
