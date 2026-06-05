@@ -1,9 +1,15 @@
+'use client'
+
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { ArrowRight, Users, Calendar } from 'lucide-react'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { projects } from '@/data/projects'
 import { cn } from '@/lib/utils'
 import type { StatusType, HorizonType } from '@/lib/types'
+import { getActiveSnapshot } from '@/lib/bwa-storage'
+import { calcYoYGrowth } from '@/lib/bwa-scoring'
+import type { BwaSnapshot } from '@/lib/types'
 
 const STATUS_CONFIG: Record<StatusType, { label: string; color: string; dotColor: string }> = {
   'on-track': { label: 'Im Plan', color: 'text-emerald-400', dotColor: 'bg-emerald-400' },
@@ -36,6 +42,14 @@ function formatDate(date: Date): string {
   return date.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' })
 }
 
+function formatPeriod(period: string): string {
+  const [year, month] = period.split('-')
+  return new Date(parseInt(year), parseInt(month) - 1).toLocaleDateString('de-DE', {
+    month: 'long',
+    year: 'numeric',
+  })
+}
+
 export default function PortfolioPage() {
   const activeProjects = projects.filter((p) => p.status !== 'completed')
   const completedProjects = projects.filter((p) => p.status === 'completed')
@@ -44,6 +58,12 @@ export default function PortfolioPage() {
   const avgMargin = Math.round(
     activeProjects.reduce((sum, p) => sum + p.marginPercent, 0) / activeProjects.length
   )
+
+  const [bwaSnapshot, setBwaSnapshot] = useState<BwaSnapshot | null>(null)
+
+  useEffect(() => {
+    setBwaSnapshot(getActiveSnapshot())
+  }, [])
 
   return (
     <div className="px-8 py-8 space-y-8">
@@ -89,6 +109,52 @@ export default function PortfolioPage() {
           </Card>
         ))}
       </div>
+
+      {bwaSnapshot && (() => {
+        const yoy = calcYoYGrowth(bwaSnapshot)
+        return (
+          <div className="flex items-center gap-4 px-5 py-3 rounded-lg bg-amber-400/6 border border-amber-400/20 text-sm">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-500/70 shrink-0">
+              BWA {formatPeriod(bwaSnapshot.period)}
+            </span>
+            <div className="h-3 w-px bg-border/40 shrink-0" />
+            <div className="flex items-center gap-6 flex-1 flex-wrap">
+              <div>
+                <span className="text-[10px] text-muted-foreground/50">Umsatz YTD </span>
+                <span className="text-xs font-semibold tabular-nums">
+                  {formatEuro(bwaSnapshot.umsatzYtd)}
+                </span>
+              </div>
+              <div>
+                <span className="text-[10px] text-muted-foreground/50">EBIT-Marge </span>
+                <span className={`text-xs font-semibold tabular-nums ${
+                  bwaSnapshot.ebitMarginPercent >= 15 ? 'text-emerald-400' :
+                  bwaSnapshot.ebitMarginPercent >= 8 ? 'text-amber-400' : 'text-red-400'
+                }`}>
+                  {bwaSnapshot.ebitMarginPercent.toFixed(1).replace('.', ',')} %
+                </span>
+              </div>
+              <div>
+                <span className="text-[10px] text-muted-foreground/50">YoY </span>
+                <span className={`text-xs font-semibold tabular-nums ${
+                  yoy > 0 ? 'text-emerald-400' : yoy < 0 ? 'text-red-400' : 'text-muted-foreground/60'
+                }`}>
+                  {yoy > 0 ? '+' : ''}{yoy.toFixed(0)} %
+                </span>
+              </div>
+              <div>
+                <span className="text-[10px] text-muted-foreground/50">Personalkosten YTD </span>
+                <span className="text-xs font-semibold tabular-nums">
+                  {formatEuro(bwaSnapshot.personalkostenYtd)}
+                </span>
+              </div>
+            </div>
+            <Link href="/finanzdaten" className="text-[10px] text-amber-500 font-medium shrink-0">
+              → Finanzdaten
+            </Link>
+          </div>
+        )
+      })()}
 
       {/* Project Grid */}
       <div className="space-y-3">
