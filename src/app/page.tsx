@@ -11,10 +11,9 @@ import { signals } from '@/data/signals'
 import { projects } from '@/data/projects'
 import { tasks } from '@/data/tasks'
 import { cn } from '@/lib/utils'
-import type { HorizonType, PriorityLevel, SignalSeverity, BriefingItem } from '@/lib/types'
+import type { HorizonType, PriorityLevel, SignalSeverity, BriefingItem, BwaSnapshot } from '@/lib/types'
 import { getActiveSnapshot } from '@/lib/bwa-storage'
 import { calcYoYGrowth } from '@/lib/bwa-scoring'
-import type { BwaSnapshot } from '@/lib/types'
 
 const HORIZON_LABEL: Record<HorizonType, string> = {
   exit: 'Exit',
