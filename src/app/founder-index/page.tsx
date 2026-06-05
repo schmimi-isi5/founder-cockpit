@@ -1,8 +1,20 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react'
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { founderIndexSnapshot } from '@/data/founder-index'
+import { projects } from '@/data/projects'
 import { cn } from '@/lib/utils'
-import type { TrendType } from '@/lib/types'
+import { getActiveSnapshot } from '@/lib/bwa-storage'
+import {
+  calcTopCustomerScore,
+  calcRecurringScore,
+  calcRevenuePerHeadScore,
+  getMonthsElapsed,
+} from '@/lib/bwa-scoring'
+import type { TrendType, BwaSnapshot, FounderIndexSubItem } from '@/lib/types'
 
 function TrendIcon({ trend, delta }: { trend: TrendType; delta: number }) {
   if (trend === 'up')
@@ -31,7 +43,6 @@ function ScoreGauge({ score }: { score: number }) {
     score >= 75 ? 'text-emerald-400' : score >= 50 ? 'text-amber-400' : 'text-red-400'
   const ringColor =
     score >= 75 ? 'stroke-emerald-400' : score >= 50 ? 'stroke-amber-400' : 'stroke-red-400'
-
   const circumference = 2 * Math.PI * 36
   const strokeDashoffset = circumference - (score / 100) * circumference
 
@@ -76,8 +87,75 @@ function DimensionBar({ score }: { score: number }) {
   )
 }
 
+function formatPeriod(period: string): string {
+  const [year, month] = period.split('-')
+  return new Date(parseInt(year), parseInt(month) - 1).toLocaleDateString('de-DE', {
+    month: 'long',
+    year: 'numeric',
+  })
+}
+
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('de-DE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  })
+}
+
+function buildBwaRevenueSubItems(snapshot: BwaSnapshot): FounderIndexSubItem[] {
+  const monthsElapsed = getMonthsElapsed(snapshot.period)
+  const teamSize = Math.max(...projects.map((p) => p.teamSize))
+  const originalDimRevenue = founderIndexSnapshot.dimensions.find((d) => d.id === 'dim-revenue')!
+
+  return [
+    {
+      label: 'Größter Kunde < 30% Umsatz',
+      score: calcTopCustomerScore(snapshot.topCustomerRevenuePercent),
+      status:
+        snapshot.topCustomerRevenuePercent < 30
+          ? 'good'
+          : snapshot.topCustomerRevenuePercent < 40
+            ? 'needs-attention'
+            : 'critical',
+      fromBwa: true,
+    },
+    {
+      label: 'Recurring Revenue Anteil',
+      score: calcRecurringScore(snapshot.recurringRevenuePercent),
+      status:
+        snapshot.recurringRevenuePercent >= 25
+          ? 'good'
+          : snapshot.recurringRevenuePercent >= 10
+            ? 'needs-attention'
+            : 'critical',
+      fromBwa: true,
+    },
+    { ...originalDimRevenue.subItems[2] },
+    {
+      label: 'Umsatz pro Mitarbeiter',
+      score: calcRevenuePerHeadScore(snapshot, teamSize, monthsElapsed),
+      status: 'good' as const,
+      fromBwa: true,
+    },
+  ]
+}
+
 export default function FounderIndexPage() {
-  const { overallScore, dimensions } = founderIndexSnapshot
+  const [snapshot, setSnapshot] = useState<BwaSnapshot | null>(null)
+
+  useEffect(() => {
+    setSnapshot(getActiveSnapshot())
+  }, [])
+
+  const { overallScore } = founderIndexSnapshot
+
+  const dimensions = founderIndexSnapshot.dimensions.map((dim) => {
+    if (dim.id !== 'dim-revenue' || !snapshot) return dim
+    const bwaSubItems = buildBwaRevenueSubItems(snapshot)
+    const bwaScore = Math.round(bwaSubItems.reduce((sum, s) => sum + s.score, 0) / bwaSubItems.length)
+    return { ...dim, score: bwaScore, subItems: bwaSubItems }
+  })
 
   return (
     <div className="px-8 py-8 space-y-8">
@@ -92,6 +170,28 @@ export default function FounderIndexPage() {
           Wie exit-ready ist Ihr Unternehmen? Messung der operativen Unabhängigkeit vom Gründer.
         </p>
       </div>
+
+      {snapshot ? (
+        <div className="flex items-center justify-between px-4 py-2.5 rounded-lg bg-amber-400/6 border border-amber-400/20 text-sm">
+          <span className="text-muted-foreground/80">
+            Umsatzdimension basierend auf{' '}
+            <strong className="text-foreground">BWA {formatPeriod(snapshot.period)}</strong> ·
+            Hochgeladen {formatDate(snapshot.uploadedAt)}
+          </span>
+          <Link href="/finanzdaten" className="text-amber-500 font-medium text-xs">
+            Aktualisieren →
+          </Link>
+        </div>
+      ) : (
+        <div className="flex items-center justify-between px-4 py-2.5 rounded-lg bg-muted/30 border border-border/30 text-sm">
+          <span className="text-muted-foreground/70">
+            Umsatzdimension basiert auf Schätzwerten — keine BWA hinterlegt
+          </span>
+          <Link href="/finanzdaten/neu" className="text-amber-500 font-medium text-xs">
+            BWA hochladen →
+          </Link>
+        </div>
+      )}
 
       {/* Overall Score */}
       <Card className="bg-card border-border/40">
@@ -161,7 +261,14 @@ export default function FounderIndexPage() {
                             'bg-red-400': item.status === 'critical',
                           })}
                         />
-                        <span className="text-xs text-muted-foreground/70 truncate">{item.label}</span>
+                        <span className="text-xs text-muted-foreground/70 truncate">
+                          {item.label}
+                        </span>
+                        {item.fromBwa && (
+                          <span className="text-[10px] text-amber-500 border border-amber-400/30 px-1 py-0.5 rounded shrink-0">
+                            BWA
+                          </span>
+                        )}
                       </div>
                       <span className="text-[11px] text-muted-foreground/50 tabular-nums shrink-0">
                         {item.score}
