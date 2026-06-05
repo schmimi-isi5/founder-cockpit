@@ -6,10 +6,9 @@ import { ArrowRight, Users, Calendar } from 'lucide-react'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { projects } from '@/data/projects'
 import { cn } from '@/lib/utils'
-import type { StatusType, HorizonType } from '@/lib/types'
+import type { StatusType, HorizonType, BwaSnapshot } from '@/lib/types'
 import { getActiveSnapshot } from '@/lib/bwa-storage'
 import { calcYoYGrowth } from '@/lib/bwa-scoring'
-import type { BwaSnapshot } from '@/lib/types'
 
 const STATUS_CONFIG: Record<StatusType, { label: string; color: string; dotColor: string }> = {
   'on-track': { label: 'Im Plan', color: 'text-emerald-400', dotColor: 'bg-emerald-400' },
