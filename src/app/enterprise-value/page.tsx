@@ -1,8 +1,19 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react'
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { enterpriseValueSnapshot } from '@/data/enterprise-value'
 import { cn } from '@/lib/utils'
-import type { TrendType } from '@/lib/types'
+import { getActiveSnapshot } from '@/lib/bwa-storage'
+import {
+  calcRevenueScore,
+  calcProfitabilityScore,
+  calcRevenueBase,
+  getMonthsElapsed,
+} from '@/lib/bwa-scoring'
+import type { TrendType, BwaSnapshot } from '@/lib/types'
 
 const CATEGORY_LABEL: Record<string, string> = {
   revenue: 'Umsatz',
@@ -45,13 +56,52 @@ function formatEuro(amount: number): string {
   }).format(amount)
 }
 
-export default function EnterpriseValuePage() {
-  const { estimatedMultiple, revenueBase, estimatedValue, trend, trendDeltaPercent, drivers } =
-    enterpriseValueSnapshot
+function formatPeriod(period: string): string {
+  const [year, month] = period.split('-')
+  return new Date(parseInt(year), parseInt(month) - 1).toLocaleDateString('de-DE', {
+    month: 'long',
+    year: 'numeric',
+  })
+}
 
-  const weightedScore = Math.round(
-    drivers.reduce((sum, d) => sum + d.currentScore * d.weight, 0)
-  )
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('de-DE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  })
+}
+
+export default function EnterpriseValuePage() {
+  const [snapshot, setSnapshot] = useState<BwaSnapshot | null>(null)
+
+  useEffect(() => {
+    setSnapshot(getActiveSnapshot())
+  }, [])
+
+  const monthsElapsed = snapshot ? getMonthsElapsed(snapshot.period) : 1
+
+  const drivers = enterpriseValueSnapshot.drivers.map((driver) => {
+    if (!snapshot) return driver
+    if (driver.category === 'revenue') return { ...driver, currentScore: calcRevenueScore(snapshot) }
+    if (driver.category === 'profitability')
+      return { ...driver, currentScore: calcProfitabilityScore(snapshot) }
+    return driver
+  })
+
+  const revenueBase = snapshot
+    ? calcRevenueBase(snapshot, monthsElapsed)
+    : enterpriseValueSnapshot.revenueBase
+
+  const { estimatedMultiple, trend, trendDeltaPercent } = enterpriseValueSnapshot
+  const estimatedValue = snapshot
+    ? revenueBase * estimatedMultiple
+    : enterpriseValueSnapshot.estimatedValue
+
+  const weightedScore = Math.round(drivers.reduce((sum, d) => sum + d.currentScore * d.weight, 0))
+
+  const isBwaDriver = (category: string) =>
+    category === 'revenue' || category === 'profitability'
 
   return (
     <div className="px-8 py-8 space-y-8">
@@ -66,6 +116,28 @@ export default function EnterpriseValuePage() {
           Werttreiber-Analyse: Was beeinflusst den Verkaufspreis Ihres Unternehmens?
         </p>
       </div>
+
+      {snapshot ? (
+        <div className="flex items-center justify-between px-4 py-2.5 rounded-lg bg-amber-400/6 border border-amber-400/20 text-sm">
+          <span className="text-muted-foreground/80">
+            Basierend auf{' '}
+            <strong className="text-foreground">BWA {formatPeriod(snapshot.period)}</strong> ·
+            Hochgeladen {formatDate(snapshot.uploadedAt)}
+          </span>
+          <Link href="/finanzdaten" className="text-amber-500 font-medium text-xs">
+            Aktualisieren →
+          </Link>
+        </div>
+      ) : (
+        <div className="flex items-center justify-between px-4 py-2.5 rounded-lg bg-muted/30 border border-border/30 text-sm">
+          <span className="text-muted-foreground/70">
+            Scores basieren auf Schätzwerten — keine BWA hinterlegt
+          </span>
+          <Link href="/finanzdaten/neu" className="text-amber-500 font-medium text-xs">
+            BWA hochladen →
+          </Link>
+        </div>
+      )}
 
       {/* Value Overview */}
       <div className="grid grid-cols-3 gap-4">
@@ -93,7 +165,9 @@ export default function EnterpriseValuePage() {
               Umsatz-Basis
             </p>
             <p className="text-2xl font-bold tabular-nums font-display">{formatEuro(revenueBase)}</p>
-            <p className="text-xs text-muted-foreground/50 mt-2">Annualisierter Umsatz (ARR)</p>
+            <p className="text-xs text-muted-foreground/50 mt-2">
+              {snapshot ? 'Aus BWA berechnet (ann.)' : 'Annualisierter Umsatz (ARR)'}
+            </p>
           </CardContent>
         </Card>
 
@@ -117,7 +191,8 @@ export default function EnterpriseValuePage() {
             Werttreiber
           </h2>
           <span className="text-xs text-muted-foreground/50">
-            Gewichteter Gesamt-Score: <span className="font-semibold text-foreground">{weightedScore}</span>
+            Gewichteter Gesamt-Score:{' '}
+            <span className="font-semibold text-foreground">{weightedScore}</span>
           </span>
         </div>
 
@@ -134,6 +209,7 @@ export default function EnterpriseValuePage() {
               : driver.currentScore >= 45
                 ? 'bg-amber-400'
                 : 'bg-red-400'
+          const hasBwa = isBwaDriver(driver.category) && snapshot !== null
 
           return (
             <Card key={driver.id} className="bg-card border-border/40">
@@ -154,44 +230,34 @@ export default function EnterpriseValuePage() {
                       >
                         {driver.exitImpact === 'high' ? 'Hoher Exit-Impact' : 'Mittlerer Exit-Impact'}
                       </span>
+                      {isBwaDriver(driver.category) &&
+                        (hasBwa ? (
+                          <span className="text-[10px] text-amber-500 border border-amber-400/30 px-1 py-0.5 rounded">
+                            BWA
+                          </span>
+                        ) : (
+                          <span className="text-[10px] text-muted-foreground/40 border border-border/30 px-1 py-0.5 rounded">
+                            Schätzwert
+                          </span>
+                        ))}
                     </div>
                     <h3 className="text-sm font-semibold text-foreground">{driver.label}</h3>
                     <p className="text-xs text-muted-foreground/60 mt-0.5 leading-relaxed">
                       {driver.description}
                     </p>
-
-                    {driver.actions.length > 0 && (
-                      <div className="mt-3 space-y-1">
-                        <p className="text-[11px] font-semibold text-muted-foreground/50 uppercase tracking-wide">
-                          Hebel
-                        </p>
-                        {driver.actions.map((action, i) => (
-                          <div key={i} className="flex items-start gap-2 text-xs text-muted-foreground/70">
-                            <span className="h-1 w-1 rounded-full bg-accent/60 mt-1.5 shrink-0" />
-                            {action}
-                          </div>
-                        ))}
-                      </div>
-                    )}
                   </div>
-
-                  <div className="text-right shrink-0 space-y-2">
-                    <div>
-                      <span className={cn('text-2xl font-bold tabular-nums', scoreColor)}>
-                        {driver.currentScore}
-                      </span>
-                      <p className="text-[11px] text-muted-foreground/40">/ 100</p>
+                  <div className="text-right shrink-0">
+                    <span className={cn('text-2xl font-bold tabular-nums', scoreColor)}>
+                      {driver.currentScore}
+                    </span>
+                    <div className="mt-0.5">
+                      <TrendChip trend={driver.trend} delta={driver.trendDelta} />
                     </div>
-                    <TrendChip trend={driver.trend} delta={driver.trendDelta} />
-                    <p className="text-[11px] text-muted-foreground/40">
-                      Gewicht: {Math.round(driver.weight * 100)}%
-                    </p>
                   </div>
                 </div>
-
-                <div className="mt-3 h-1 bg-muted/60 rounded-full overflow-hidden">
+                <div className="mt-3 h-1 bg-muted/50 rounded-full overflow-hidden">
                   <div
-                    className={cn('h-full rounded-full', barColor)}
+                    className={cn('h-full rounded-full transition-all', barColor)}
                     style={{ width: `${driver.currentScore}%` }}
                   />
                 </div>
