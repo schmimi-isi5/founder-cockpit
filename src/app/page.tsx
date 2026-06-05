@@ -1,3 +1,6 @@
+'use client'
+
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { AlertTriangle, TrendingUp, Clock, ArrowRight, Zap, CheckCircle2 } from 'lucide-react'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
@@ -9,6 +12,9 @@ import { projects } from '@/data/projects'
 import { tasks } from '@/data/tasks'
 import { cn } from '@/lib/utils'
 import type { HorizonType, PriorityLevel, SignalSeverity, BriefingItem } from '@/lib/types'
+import { getActiveSnapshot } from '@/lib/bwa-storage'
+import { calcYoYGrowth } from '@/lib/bwa-scoring'
+import type { BwaSnapshot } from '@/lib/types'
 
 const HORIZON_LABEL: Record<HorizonType, string> = {
   exit: 'Exit',
@@ -99,7 +105,21 @@ function getGreeting(): string {
   return 'Guten Abend'
 }
 
+function formatPeriod(period: string): string {
+  const [year, month] = period.split('-')
+  return new Date(parseInt(year), parseInt(month) - 1).toLocaleDateString('de-DE', {
+    month: 'long',
+    year: 'numeric',
+  })
+}
+
 export default function DailyCockpitPage() {
+  const [bwaSnapshot, setBwaSnapshot] = useState<BwaSnapshot | null>(null)
+
+  useEffect(() => {
+    setBwaSnapshot(getActiveSnapshot())
+  }, [])
+
   const now = new Date()
   const today = now.toLocaleDateString('de-DE', {
     weekday: 'long',
@@ -224,6 +244,47 @@ export default function DailyCockpitPage() {
           </Link>
         ))}
       </div>
+
+      {bwaSnapshot && (() => {
+        const yoy = calcYoYGrowth(bwaSnapshot)
+        return (
+          <div className="mt-6 px-5 py-4 rounded-lg bg-amber-400/6 border border-amber-400/25">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-500/80">
+                Finanzielle Lage · BWA {formatPeriod(bwaSnapshot.period)}
+              </span>
+              <Link href="/finanzdaten" className="text-[10px] text-amber-500 font-medium">
+                → Finanzdaten
+              </Link>
+            </div>
+            <div className="grid grid-cols-3 gap-6">
+              <div>
+                <p className="text-[10px] text-muted-foreground/50 uppercase tracking-widest mb-1">Umsatz MTD</p>
+                <p className="text-lg font-semibold tabular-nums">
+                  {new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(bwaSnapshot.umsatzMtd)}
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] text-muted-foreground/50 uppercase tracking-widest mb-1">EBIT-Marge YTD</p>
+                <p className={`text-lg font-semibold tabular-nums ${
+                  bwaSnapshot.ebitMarginPercent >= 15 ? 'text-emerald-400' :
+                  bwaSnapshot.ebitMarginPercent >= 8 ? 'text-amber-400' : 'text-red-400'
+                }`}>
+                  {bwaSnapshot.ebitMarginPercent.toFixed(1).replace('.', ',')} %
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] text-muted-foreground/50 uppercase tracking-widest mb-1">YoY-Wachstum</p>
+                <p className={`text-lg font-semibold tabular-nums ${
+                  yoy > 0 ? 'text-emerald-400' : yoy < 0 ? 'text-red-400' : 'text-muted-foreground/60'
+                }`}>
+                  {yoy > 0 ? '↑ +' : yoy < 0 ? '↓ ' : '→ '}{Math.abs(yoy).toFixed(0)} %
+                </p>
+              </div>
+            </div>
+          </div>
+        )
+      })()}
 
       <div className="mt-8 grid grid-cols-3 gap-6">
         {/* Top Priority */}
