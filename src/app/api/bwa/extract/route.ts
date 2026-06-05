@@ -61,8 +61,18 @@ Gib NUR das JSON-Objekt zurück, keinen anderen Text.`,
       ],
     })
 
-    const responseText = message.content[0].type === 'text' ? message.content[0].text.trim() : ''
-    const extracted = JSON.parse(responseText)
+    const firstBlock = message.content[0]
+    if (!firstBlock || firstBlock.type !== 'text') {
+      throw new Error('Claude hat keinen Text zurückgegeben')
+    }
+    const responseText = firstBlock.text.trim()
+
+    let extracted: unknown
+    try {
+      extracted = JSON.parse(responseText)
+    } catch {
+      throw new Error(`Ungültiges JSON: ${responseText.substring(0, 100)}`)
+    }
 
     return NextResponse.json(extracted)
   } catch (error) {
