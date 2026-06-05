@@ -138,7 +138,7 @@ export default function PortfolioPage() {
                 <span className={`text-xs font-semibold tabular-nums ${
                   yoy > 0 ? 'text-emerald-400' : yoy < 0 ? 'text-red-400' : 'text-muted-foreground/60'
                 }`}>
-                  {yoy > 0 ? '+' : ''}{yoy.toFixed(0)} %
+                  {yoy > 0 ? '↑ +' : yoy < 0 ? '↓ ' : '→ '}{Math.abs(yoy).toFixed(0)} %
                 </span>
               </div>
               <div>

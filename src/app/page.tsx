@@ -104,6 +104,14 @@ function getGreeting(): string {
   return 'Guten Abend'
 }
 
+function formatEuro(amount: number): string {
+  return new Intl.NumberFormat('de-DE', {
+    style: 'currency',
+    currency: 'EUR',
+    maximumFractionDigits: 0,
+  }).format(amount)
+}
+
 function formatPeriod(period: string): string {
   const [year, month] = period.split('-')
   return new Date(parseInt(year), parseInt(month) - 1).toLocaleDateString('de-DE', {
@@ -247,7 +255,7 @@ export default function DailyCockpitPage() {
       {bwaSnapshot && (() => {
         const yoy = calcYoYGrowth(bwaSnapshot)
         return (
-          <div className="mt-6 px-5 py-4 rounded-lg bg-amber-400/6 border border-amber-400/25">
+          <div className="mt-6 px-5 py-4 rounded-lg bg-amber-400/6 border border-amber-400/20">
             <div className="flex items-center justify-between mb-3">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-500/80">
                 Finanzielle Lage · BWA {formatPeriod(bwaSnapshot.period)}
@@ -260,7 +268,7 @@ export default function DailyCockpitPage() {
               <div>
                 <p className="text-[10px] text-muted-foreground/50 uppercase tracking-widest mb-1">Umsatz MTD</p>
                 <p className="text-lg font-semibold tabular-nums">
-                  {new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(bwaSnapshot.umsatzMtd)}
+                  {formatEuro(bwaSnapshot.umsatzMtd)}
                 </p>
               </div>
               <div>
