@@ -11,6 +11,7 @@ import {
   BookOpen,
   BarChart3,
   TrendingUp,
+  BarChart2,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -24,6 +25,7 @@ const navItems = [
   { href: '/decisions', label: 'Decision Journal', icon: BookOpen },
   { href: '/founder-index', label: 'Founder-Independence-Index', icon: BarChart3 },
   { href: '/enterprise-value', label: 'Enterprise Value Drivers', icon: TrendingUp },
+  { href: '/finanzdaten', label: 'Finanzdaten', icon: BarChart2 },
 ]
 
 export function Sidebar() {
