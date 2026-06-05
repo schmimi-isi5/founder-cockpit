@@ -65,7 +65,7 @@ Gib NUR das JSON-Objekt zurück, keinen anderen Text.`,
     if (!firstBlock || firstBlock.type !== 'text') {
       throw new Error('Claude hat keinen Text zurückgegeben')
     }
-    const responseText = firstBlock.text.trim()
+    const responseText = firstBlock.text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')
 
     let extracted: unknown
     try {
